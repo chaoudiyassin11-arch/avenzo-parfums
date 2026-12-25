@@ -1,13 +1,15 @@
 import { StatusBar } from 'expo-status-bar';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Image,
   Linking,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
   useWindowDimensions,
   type ScrollViewInstance,
@@ -24,7 +26,7 @@ type Product = {
 
 const whatsappNumber = '212630268342';
 
-const products: Product[] = [
+const initialProducts: Product[] = [
   {
     id: 'amber-01',
     name: { en: 'Amber No. 01', fr: 'Ambre N° 01', ar: 'عنبر رقم 01' },
@@ -89,6 +91,22 @@ const copy: Record<Language, Record<string, string>> = {
     demo: 'Preview catalog — replace sample products and prices before launch.',
     remove: 'Remove one',
     linkError: 'WhatsApp could not be opened. Please try again.',
+    manage: 'Manage catalog',
+    done: 'Done',
+    managerTitle: 'Catalog manager',
+    localOnly: 'Changes are saved only in this browser and will not appear for customers or on other devices.',
+    addProduct: 'Add product',
+    edit: 'Edit',
+    delete: 'Delete',
+    confirmDelete: 'Delete this product?',
+    confirm: 'Confirm',
+    cancel: 'Cancel',
+    save: 'Save product',
+    name: 'Name',
+    notesLabel: 'Description / scent notes',
+    priceLabel: 'Price (MAD)',
+    requiredFields: 'Enter a name and description in all three languages, plus a price greater than zero.',
+    storageError: 'Could not load or save this browser’s catalog. Your edits may not be saved.',
   },
   fr: {
     eyebrow: 'UN PARFUM INOUBLIABLE',
@@ -107,6 +125,22 @@ const copy: Record<Language, Record<string, string>> = {
     demo: 'Catalogue aperçu — remplacez les produits et prix avant le lancement.',
     remove: 'Retirer un article',
     linkError: 'WhatsApp ne s’est pas ouvert. Veuillez réessayer.',
+    manage: 'Gérer le catalogue',
+    done: 'Terminé',
+    managerTitle: 'Gestion du catalogue',
+    localOnly: 'Les modifications sont enregistrées uniquement dans ce navigateur et ne seront visibles ni par les clients ni sur d’autres appareils.',
+    addProduct: 'Ajouter un produit',
+    edit: 'Modifier',
+    delete: 'Supprimer',
+    confirmDelete: 'Supprimer ce produit ?',
+    confirm: 'Confirmer',
+    cancel: 'Annuler',
+    save: 'Enregistrer',
+    name: 'Nom',
+    notesLabel: 'Description / notes olfactives',
+    priceLabel: 'Prix (MAD)',
+    requiredFields: 'Saisissez un nom et une description dans les trois langues, ainsi qu’un prix supérieur à zéro.',
+    storageError: 'Impossible de charger ou d’enregistrer le catalogue de ce navigateur. Vos modifications ne sont peut-être pas enregistrées.',
   },
   ar: {
     eyebrow: 'عطر لا يُنسى',
@@ -125,6 +159,22 @@ const copy: Record<Language, Record<string, string>> = {
     demo: 'كتالوج تجريبي — يرجى استبدال المنتجات والأسعار قبل الإطلاق.',
     remove: 'إزالة قطعة',
     linkError: 'تعذر فتح واتساب. يرجى المحاولة مرة أخرى.',
+    manage: 'إدارة المنتجات',
+    done: 'تم',
+    managerTitle: 'إدارة المجموعة',
+    localOnly: 'تُحفظ التعديلات في هذا المتصفح فقط، ولن تظهر للعملاء أو على الأجهزة الأخرى.',
+    addProduct: 'إضافة منتج',
+    edit: 'تعديل',
+    delete: 'حذف',
+    confirmDelete: 'هل تريد حذف هذا المنتج؟',
+    confirm: 'تأكيد',
+    cancel: 'إلغاء',
+    save: 'حفظ المنتج',
+    name: 'الاسم',
+    notesLabel: 'الوصف / مكونات العطر',
+    priceLabel: 'السعر (درهم)',
+    requiredFields: 'أدخل الاسم والوصف باللغات الثلاث، وسعراً أكبر من صفر.',
+    storageError: 'تعذر تحميل كتالوج هذا المتصفح أو حفظه. قد لا يتم حفظ تعديلاتك.',
   },
 };
 
@@ -134,23 +184,85 @@ const languages: { code: Language; label: string }[] = [
   { code: 'ar', label: 'عربي' },
 ];
 
+function isCatalog(value: unknown): value is Product[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (item) =>
+        item !== null &&
+        typeof item === 'object' &&
+        typeof item.id === 'string' &&
+        item.name !== null &&
+        typeof item.name === 'object' &&
+        languages.every(({ code }) => typeof item.name[code] === 'string') &&
+        item.notes !== null &&
+        typeof item.notes === 'object' &&
+        languages.every(({ code }) => typeof item.notes[code] === 'string') &&
+        typeof item.price === 'number' &&
+        Number.isFinite(item.price) &&
+        item.price > 0 &&
+        typeof item.color === 'string' &&
+        /^#[0-9a-f]{6}$/i.test(item.color),
+    )
+  );
+}
+
 export default function App() {
   const { width } = useWindowDimensions();
   const compact = width < 640;
   const [language, setLanguage] = useState<Language>('en');
   const [basket, setBasket] = useState<Record<string, number>>({});
+  const [catalog, setCatalog] = useState<Product[]>(initialProducts);
+  const [catalogReady, setCatalogReady] = useState(false);
+  const [storageError, setStorageError] = useState(false);
+  const [managerOpen, setManagerOpen] = useState(false);
+  const [draft, setDraft] = useState<Product | null>(null);
+  const [priceInput, setPriceInput] = useState('');
+  const [formError, setFormError] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [lastAdded, setLastAdded] = useState<string | null>(null);
   const [collectionOffset, setCollectionOffset] = useState(0);
   const scrollRef = useRef<ScrollViewInstance | null>(null);
   const text = copy[language];
   const rtl = language === 'ar';
 
+  useEffect(() => {
+    if (Platform.OS !== 'web') {
+      setCatalogReady(true);
+      return;
+    }
+
+    try {
+      const saved = window.localStorage.getItem('avenzo-parfums-catalog');
+      if (saved) {
+        const parsed: unknown = JSON.parse(saved);
+        if (!isCatalog(parsed)) {
+          throw new Error('Saved catalog has an invalid format');
+        }
+        setCatalog(parsed);
+      }
+      setCatalogReady(true);
+    } catch {
+      setStorageError(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !catalogReady) return;
+    try {
+      window.localStorage.setItem('avenzo-parfums-catalog', JSON.stringify(catalog));
+      setStorageError(false);
+    } catch {
+      setStorageError(true);
+    }
+  }, [catalog, catalogReady]);
+
   const basketItems = useMemo(
     () =>
-      products
+      catalog
         .filter((product) => (basket[product.id] ?? 0) > 0)
         .map((product) => ({ product, quantity: basket[product.id] })),
-    [basket],
+    [basket, catalog],
   );
   const itemCount = basketItems.reduce((sum, item) => sum + item.quantity, 0);
   const total = basketItems.reduce(
@@ -182,6 +294,61 @@ export default function App() {
     });
   };
 
+  const startNewProduct = () => {
+    setDraft({
+      id: `product-${Date.now()}`,
+      name: { en: '', fr: '', ar: '' },
+      notes: { en: '', fr: '', ar: '' },
+      price: 0,
+      color: '#bd8d5c',
+    });
+    setPriceInput('');
+    setFormError(false);
+    setPendingDelete(null);
+  };
+
+  const startEditingProduct = (product: Product) => {
+    setDraft({
+      ...product,
+      name: { ...product.name },
+      notes: { ...product.notes },
+    });
+    setPriceInput(String(product.price));
+    setFormError(false);
+    setPendingDelete(null);
+  };
+
+  const saveProduct = () => {
+    if (!draft) return;
+    const price = Number(priceInput);
+    const hasTranslations = languages.every(
+      ({ code }) => draft.name[code].trim() && draft.notes[code].trim(),
+    );
+    if (!hasTranslations || !Number.isFinite(price) || price <= 0) {
+      setFormError(true);
+      return;
+    }
+
+    const savedProduct = { ...draft, price };
+    setCatalog((current) =>
+      current.some((product) => product.id === savedProduct.id)
+        ? current.map((product) => (product.id === savedProduct.id ? savedProduct : product))
+        : [...current, savedProduct],
+    );
+    setDraft(null);
+    setFormError(false);
+  };
+
+  const deleteProduct = (id: string) => {
+    setCatalog((current) => current.filter((product) => product.id !== id));
+    setBasket((current) => {
+      const { [id]: _removed, ...remaining } = current;
+      return remaining;
+    });
+    setPendingDelete(null);
+    if (draft?.id === id) setDraft(null);
+  };
+
   const orderOnWhatsApp = async () => {
     const lines = basketItems.map(
       ({ product, quantity }) => `${quantity} x ${product.name[language]} — ${formatPrice(product.price * quantity)}`,
@@ -210,28 +377,43 @@ export default function App() {
             source={require('./assets/avenzo-logo.png')}
             style={[styles.logo, compact && styles.logoCompact]}
           />
-          <View style={styles.languagePicker}>
-            {languages.map((option) => (
+          <View style={[styles.topBarActions, compact && styles.topBarActionsCompact]}>
+            {Platform.OS === 'web' && (
               <Pressable
-                key={option.code}
                 accessibilityRole="button"
-                accessibilityLabel={`Change language to ${option.label}`}
-                onPress={() => setLanguage(option.code)}
-                style={[
-                  styles.languageButton,
-                  language === option.code && styles.languageButtonActive,
-                ]}
+                onPress={() => {
+                  setManagerOpen((open) => !open);
+                  setDraft(null);
+                  setFormError(false);
+                }}
+                style={styles.managerToggle}
               >
-                <Text
+                <Text style={styles.managerToggleText}>{managerOpen ? text.done : text.manage}</Text>
+              </Pressable>
+            )}
+            <View style={styles.languagePicker}>
+              {languages.map((option) => (
+                <Pressable
+                  key={option.code}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Change language to ${option.label}`}
+                  onPress={() => setLanguage(option.code)}
                   style={[
-                    styles.languageText,
-                    language === option.code && styles.languageTextActive,
+                    styles.languageButton,
+                    language === option.code && styles.languageButtonActive,
                   ]}
                 >
-                  {option.label}
-                </Text>
-              </Pressable>
-            ))}
+                  <Text
+                    style={[
+                      styles.languageText,
+                      language === option.code && styles.languageTextActive,
+                    ]}
+                  >
+                    {option.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
           </View>
         </View>
 
@@ -265,17 +447,122 @@ export default function App() {
           </View>
         </View>
 
+        {managerOpen && Platform.OS === 'web' && (
+          <View style={styles.managerPanel}>
+            <View style={[styles.managerHeader, rtl && styles.rowReverse]}>
+              <Text style={[styles.managerTitle, rtl && styles.textRTL]}>{text.managerTitle}</Text>
+              <Pressable accessibilityRole="button" onPress={startNewProduct} style={styles.managerAddButton}>
+                <Text style={styles.managerAddButtonText}>+ {text.addProduct}</Text>
+              </Pressable>
+            </View>
+            <Text style={[styles.managerNotice, rtl && styles.textRTL]}>{text.localOnly}</Text>
+            {storageError && (
+              <Text accessibilityRole="alert" style={[styles.managerError, rtl && styles.textRTL]}>
+                {text.storageError}
+              </Text>
+            )}
+
+            {draft && (
+              <View style={styles.productForm}>
+                {languages.map(({ code, label }) => (
+                  <View key={code} style={styles.translationFields}>
+                    <Text style={styles.languageFieldHeading}>{label}</Text>
+                    <Text style={[styles.fieldLabel, rtl && styles.textRTL]}>{text.name}</Text>
+                    <TextInput
+                      accessibilityLabel={`${text.name} ${label}`}
+                      value={draft.name[code]}
+                      onChangeText={(value) =>
+                        setDraft((current) =>
+                          current ? { ...current, name: { ...current.name, [code]: value } } : current,
+                        )
+                      }
+                      style={[styles.managerInput, code === 'ar' && styles.inputRTL]}
+                    />
+                    <Text style={[styles.fieldLabel, rtl && styles.textRTL]}>{text.notesLabel}</Text>
+                    <TextInput
+                      accessibilityLabel={`${text.notesLabel} ${label}`}
+                      value={draft.notes[code]}
+                      onChangeText={(value) =>
+                        setDraft((current) =>
+                          current ? { ...current, notes: { ...current.notes, [code]: value } } : current,
+                        )
+                      }
+                      style={[styles.managerInput, styles.notesInput, code === 'ar' && styles.inputRTL]}
+                      multiline
+                    />
+                  </View>
+                ))}
+                <Text style={[styles.fieldLabel, rtl && styles.textRTL]}>{text.priceLabel}</Text>
+                <TextInput
+                  accessibilityLabel={text.priceLabel}
+                  keyboardType="decimal-pad"
+                  value={priceInput}
+                  onChangeText={setPriceInput}
+                  style={styles.managerInput}
+                />
+                {formError && (
+                  <Text accessibilityRole="alert" style={styles.managerError}>{text.requiredFields}</Text>
+                )}
+                <View style={[styles.formActions, rtl && styles.rowReverse]}>
+                  <Pressable accessibilityRole="button" onPress={saveProduct} style={styles.saveButton}>
+                    <Text style={styles.saveButtonText}>{text.save}</Text>
+                  </Pressable>
+                  <Pressable accessibilityRole="button" onPress={() => setDraft(null)} style={styles.cancelButton}>
+                    <Text style={styles.cancelButtonText}>{text.cancel}</Text>
+                  </Pressable>
+                </View>
+              </View>
+            )}
+
+            {catalog.map((product) => (
+              <View key={product.id} style={[styles.managerRow, rtl && styles.rowReverse]}>
+                <View style={styles.managerProductCopy}>
+                  <Text style={[styles.managerProductName, rtl && styles.textRTL]}>
+                    {product.name[language]} · {formatPrice(product.price)}
+                  </Text>
+                  {pendingDelete === product.id ? (
+                    <Text style={[styles.deletePrompt, rtl && styles.textRTL]}>{text.confirmDelete}</Text>
+                  ) : null}
+                </View>
+                <View style={styles.managerRowActions}>
+                  {pendingDelete === product.id ? (
+                    <>
+                      <Pressable accessibilityRole="button" onPress={() => deleteProduct(product.id)} style={styles.deleteButton}>
+                        <Text style={styles.deleteButtonText}>{text.confirm}</Text>
+                      </Pressable>
+                      <Pressable accessibilityRole="button" onPress={() => setPendingDelete(null)} style={styles.cancelButton}>
+                        <Text style={styles.cancelButtonText}>{text.cancel}</Text>
+                      </Pressable>
+                    </>
+                  ) : (
+                    <>
+                      <Pressable accessibilityRole="button" onPress={() => startEditingProduct(product)} style={styles.editButton}>
+                        <Text style={styles.editButtonText}>{text.edit}</Text>
+                      </Pressable>
+                      <Pressable accessibilityRole="button" onPress={() => setPendingDelete(product.id)} style={styles.removeButton}>
+                        <Text style={styles.removeButtonText}>{text.delete}</Text>
+                      </Pressable>
+                    </>
+                  )}
+                </View>
+              </View>
+            ))}
+          </View>
+        )}
+
         <View style={styles.collection} onLayout={(event) => setCollectionOffset(event.nativeEvent.layout.y)}>
           <View style={[styles.sectionHeading, rtl && styles.rowReverse]}>
             <View>
               <Text style={[styles.sectionTitle, rtl && styles.textRTL]}>{text.collection}</Text>
               <Text style={[styles.sectionIntro, rtl && styles.textRTL]}>{text.collectionIntro}</Text>
             </View>
-            <Text style={styles.productCount}>04 / 04</Text>
+            <Text style={styles.productCount}>
+              {String(catalog.length).padStart(2, '0')} / {String(catalog.length).padStart(2, '0')}
+            </Text>
           </View>
 
           <View style={[styles.productGrid, compact && styles.productGridCompact, rtl && !compact && styles.productGridRTL]}>
-            {products.map((product, index) => {
+            {catalog.map((product, index) => {
               const added = lastAdded === product.id;
               return (
                 <View key={product.id} style={[styles.productCard, compact && styles.productCardCompact]}>
@@ -406,6 +693,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  topBarActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  topBarActionsCompact: {
+    gap: 5,
+  },
+  managerToggle: {
+    minHeight: 36,
+    paddingHorizontal: 12,
+    borderRadius: 3,
+    borderWidth: 1,
+    borderColor: '#d5d3c9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  managerToggleText: {
+    color: '#20382d',
+    fontSize: 11,
+    fontWeight: '600',
+  },
   logo: {
     width: 145,
     height: 58,
@@ -522,6 +831,178 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 265,
     marginTop: 18,
+  },
+  managerPanel: {
+    backgroundColor: '#fff',
+    borderRadius: 5,
+    marginTop: 20,
+    paddingHorizontal: 20,
+    paddingVertical: 18,
+  },
+  managerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  managerTitle: {
+    color: '#20382d',
+    fontFamily: 'serif',
+    fontSize: 24,
+  },
+  managerAddButton: {
+    minHeight: 38,
+    paddingHorizontal: 12,
+    borderRadius: 3,
+    backgroundColor: '#20382d',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  managerAddButtonText: {
+    color: '#fff',
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  managerNotice: {
+    color: '#81847e',
+    fontSize: 11,
+    lineHeight: 16,
+    marginTop: 10,
+    marginBottom: 8,
+  },
+  managerError: {
+    color: '#9b3b32',
+    fontSize: 12,
+    lineHeight: 17,
+    marginTop: 9,
+  },
+  managerRow: {
+    minHeight: 56,
+    borderTopWidth: 1,
+    borderTopColor: '#efede6',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  managerProductCopy: {
+    flex: 1,
+  },
+  managerProductName: {
+    color: '#283a30',
+    fontSize: 13,
+  },
+  managerRowActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  editButton: {
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    borderRadius: 3,
+    backgroundColor: '#efede6',
+  },
+  editButtonText: {
+    color: '#20382d',
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  removeButton: {
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+  },
+  removeButtonText: {
+    color: '#9b3b32',
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  deletePrompt: {
+    color: '#9b3b32',
+    fontSize: 11,
+    marginTop: 4,
+  },
+  deleteButton: {
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 3,
+    backgroundColor: '#9b3b32',
+  },
+  deleteButtonText: {
+    color: '#fff',
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  productForm: {
+    backgroundColor: '#f8f6f1',
+    marginVertical: 10,
+    padding: 14,
+    borderRadius: 4,
+  },
+  translationFields: {
+    borderBottomWidth: 1,
+    borderBottomColor: '#e4e1d9',
+    paddingBottom: 12,
+    marginBottom: 12,
+  },
+  languageFieldHeading: {
+    color: '#9a7951',
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1,
+    marginBottom: 9,
+  },
+  fieldLabel: {
+    color: '#59665d',
+    fontSize: 11,
+    marginBottom: 5,
+  },
+  managerInput: {
+    minHeight: 40,
+    borderWidth: 1,
+    borderColor: '#dedbd2',
+    backgroundColor: '#fff',
+    borderRadius: 3,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    color: '#283a30',
+    fontSize: 13,
+    marginBottom: 10,
+  },
+  inputRTL: {
+    textAlign: 'right',
+    writingDirection: 'rtl',
+  },
+  notesInput: {
+    minHeight: 60,
+    textAlignVertical: 'top',
+  },
+  formActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    marginTop: 5,
+  },
+  saveButton: {
+    minHeight: 38,
+    paddingHorizontal: 14,
+    borderRadius: 3,
+    backgroundColor: '#20382d',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  saveButtonText: {
+    color: '#fff',
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  cancelButton: {
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  cancelButtonText: {
+    color: '#68716b',
+    fontSize: 11,
   },
   artHalo: {
     width: 265,

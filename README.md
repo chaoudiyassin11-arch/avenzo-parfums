@@ -24,3 +24,7 @@ Press `w` in the Expo terminal to open the website, or scan the QR code with Exp
 Orders are sent to WhatsApp; this preview does not take online payments or store orders.
 
 Pushes to `main` automatically rebuild and deploy the website.
+
+On the website, use **Manage catalog** to add, edit, or delete products. Catalog edits are
+stored in that browser only; they do not sync to customers, other browsers, or the Android
+app. The manager is intentionally web-only.
