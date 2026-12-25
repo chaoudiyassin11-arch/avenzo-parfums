@@ -1,9 +1,25 @@
 # Avenzo Parfums
 
-A multilingual perfume storefront built with Expo for Android and the web.
+The storefront runs on Expo for Android and the web. Both clients use the same Supabase product catalog. Only users explicitly added to `public.admin_users` can manage products.
 
-The public website is deployed with GitHub Pages at
-https://chaoudiyassin11-arch.github.io/avenzo-parfums/.
+## Supabase setup
+
+1. Create a Supabase project and open **SQL Editor**.
+2. Run the SQL in `supabase/migrations/20261225190000_store_catalog.sql`. It creates the products table, security policies, and sample catalog.
+3. In **Authentication → Users**, choose **Add user** and create your owner account with an email and strong password. Copy its user UUID.
+4. In SQL Editor, authorize only that account:
+
+   ```sql
+   insert into public.admin_users (user_id)
+   values ('PASTE-YOUR-USER-UUID-HERE');
+   ```
+
+5. In **Project Settings → API**, copy the Project URL and the `anon`/publishable client key. Never use or share the `service_role` key.
+6. For local development, copy `.env.example` to `.env.local` and fill in the URL and client key.
+7. For the public website, add repository Actions secrets named `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` in [repository Actions secrets](https://github.com/chaoudiyassin11-arch/avenzo-parfums/settings/secrets/actions). Use the Project URL and the anon/publishable key—not a service-role or secret key.
+8. Re-run the latest **Deploy website to GitHub Pages** workflow from the repository’s Actions tab.
+
+The database uses row-level security: visitors can read active products, but only authorized admin accounts can add, edit, or delete products. Catalog changes are shared with the website and Android app; connected storefronts refresh when the catalog changes. Never enable public sign-ups for admin access; create and authorize admin accounts yourself.
 
 ## Run locally
 
@@ -12,19 +28,8 @@ npm install
 npm run start
 ```
 
-Press `w` in the Expo terminal to open the website, or scan the QR code with Expo Go on an Android phone.
+Press `w` for the website or scan the QR code with Expo Go on Android. Orders are sent to WhatsApp; online payments and inventory management are not included.
 
-## Before launch
+## Catalog manager
 
-- Replace the sample products, descriptions, and MAD prices in `App.tsx` with the real catalog.
-- Confirm the WhatsApp order number in `App.tsx`.
-- The provided Avenzo logo is displayed in the storefront header. Add square Android launcher artwork before publishing to the Play Store.
-- Test the Arabic layout and the WhatsApp order link on a real device.
-
-Orders are sent to WhatsApp; this preview does not take online payments or store orders.
-
-Pushes to `main` automatically rebuild and deploy the website.
-
-On the website, use **Manage catalog** to add, edit, or delete products. Catalog edits are
-stored in that browser only; they do not sync to customers, other browsers, or the Android
-app. The manager is intentionally web-only.
+Choose **Manage catalog** and sign in with the authorized admin account. Add, edit, or delete products with English, French, and Arabic names and descriptions, MAD prices, and an optional public photo URL.

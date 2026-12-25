@@ -4,7 +4,6 @@ import {
   Alert,
   Image,
   Linking,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,6 +13,7 @@ import {
   useWindowDimensions,
   type ScrollViewInstance,
 } from 'react-native';
+import { supabase } from './src/supabase';
 
 type Language = 'en' | 'fr' | 'ar';
 type Product = {
@@ -22,56 +22,11 @@ type Product = {
   notes: Record<Language, string>;
   price: number;
   color: string;
+  image_url: string | null;
+  is_active: boolean;
 };
 
 const whatsappNumber = '212630268342';
-
-const initialProducts: Product[] = [
-  {
-    id: 'amber-01',
-    name: { en: 'Amber No. 01', fr: 'Ambre N° 01', ar: 'عنبر رقم 01' },
-    notes: {
-      en: 'Warm amber · vanilla · sandalwood',
-      fr: 'Ambre chaud · vanille · santal',
-      ar: 'عنبر دافئ · فانيليا · خشب الصندل',
-    },
-    price: 249,
-    color: '#bd8d5c',
-  },
-  {
-    id: 'rose-02',
-    name: { en: 'Rose No. 02', fr: 'Rose N° 02', ar: 'ورد رقم 02' },
-    notes: {
-      en: 'Damask rose · musk · soft woods',
-      fr: 'Rose de Damas · musc · bois doux',
-      ar: 'ورد دمشقي · مسك · أخشاب ناعمة',
-    },
-    price: 299,
-    color: '#bb7773',
-  },
-  {
-    id: 'oud-03',
-    name: { en: 'Oud No. 03', fr: 'Oud N° 03', ar: 'عود رقم 03' },
-    notes: {
-      en: 'Smoky oud · spice · incense',
-      fr: 'Oud fumé · épices · encens',
-      ar: 'عود مدخن · توابل · بخور',
-    },
-    price: 349,
-    color: '#8b684d',
-  },
-  {
-    id: 'citrus-04',
-    name: { en: 'Citrus No. 04', fr: 'Agrumes N° 04', ar: 'حمضيات رقم 04' },
-    notes: {
-      en: 'Bergamot · neroli · fresh musk',
-      fr: 'Bergamote · néroli · musc frais',
-      ar: 'برغموت · نيرولي · مسك منعش',
-    },
-    price: 229,
-    color: '#c4a45f',
-  },
-];
 
 const copy: Record<Language, Record<string, string>> = {
   en: {
@@ -94,7 +49,7 @@ const copy: Record<Language, Record<string, string>> = {
     manage: 'Manage catalog',
     done: 'Done',
     managerTitle: 'Catalog manager',
-    localOnly: 'Changes are saved only in this browser and will not appear for customers or on other devices.',
+    localOnly: 'Changes here update the shared catalog for your customers.',
     addProduct: 'Add product',
     edit: 'Edit',
     delete: 'Delete',
@@ -106,7 +61,19 @@ const copy: Record<Language, Record<string, string>> = {
     notesLabel: 'Description / scent notes',
     priceLabel: 'Price (MAD)',
     requiredFields: 'Enter a name and description in all three languages, plus a price greater than zero.',
-    storageError: 'Could not load or save this browser’s catalog. Your edits may not be saved.',
+    storageError: 'The shared catalog could not be loaded. Please try again later.',
+    setupError: 'The store database is not connected yet.',
+    loginTitle: 'Admin sign in',
+    email: 'Email',
+    password: 'Password',
+    signIn: 'Sign in',
+    signOut: 'Sign out',
+    loginError: 'Sign-in failed or this account is not authorized to manage the store.',
+    adminOnly: 'Only an authorized store administrator can change products.',
+    imageUrl: 'Product photo URL (optional)',
+    noProducts: 'No products are available right now.',
+    saveError: 'Could not save this product. Please try again.',
+    deleteError: 'Could not delete this product. Please try again.',
   },
   fr: {
     eyebrow: 'UN PARFUM INOUBLIABLE',
@@ -128,7 +95,7 @@ const copy: Record<Language, Record<string, string>> = {
     manage: 'Gérer le catalogue',
     done: 'Terminé',
     managerTitle: 'Gestion du catalogue',
-    localOnly: 'Les modifications sont enregistrées uniquement dans ce navigateur et ne seront visibles ni par les clients ni sur d’autres appareils.',
+    localOnly: 'Les modifications mettent à jour le catalogue partagé avec vos clients.',
     addProduct: 'Ajouter un produit',
     edit: 'Modifier',
     delete: 'Supprimer',
@@ -140,7 +107,19 @@ const copy: Record<Language, Record<string, string>> = {
     notesLabel: 'Description / notes olfactives',
     priceLabel: 'Prix (MAD)',
     requiredFields: 'Saisissez un nom et une description dans les trois langues, ainsi qu’un prix supérieur à zéro.',
-    storageError: 'Impossible de charger ou d’enregistrer le catalogue de ce navigateur. Vos modifications ne sont peut-être pas enregistrées.',
+    storageError: 'Impossible de charger le catalogue partagé. Veuillez réessayer plus tard.',
+    setupError: 'La base de données du magasin n’est pas encore connectée.',
+    loginTitle: 'Connexion administrateur',
+    email: 'E-mail',
+    password: 'Mot de passe',
+    signIn: 'Se connecter',
+    signOut: 'Se déconnecter',
+    loginError: 'Échec de connexion ou compte non autorisé à gérer la boutique.',
+    adminOnly: 'Seul un administrateur autorisé peut modifier les produits.',
+    imageUrl: 'Lien vers la photo du produit (facultatif)',
+    noProducts: 'Aucun produit disponible pour le moment.',
+    saveError: 'Impossible d’enregistrer ce produit. Veuillez réessayer.',
+    deleteError: 'Impossible de supprimer ce produit. Veuillez réessayer.',
   },
   ar: {
     eyebrow: 'عطر لا يُنسى',
@@ -162,7 +141,7 @@ const copy: Record<Language, Record<string, string>> = {
     manage: 'إدارة المنتجات',
     done: 'تم',
     managerTitle: 'إدارة المجموعة',
-    localOnly: 'تُحفظ التعديلات في هذا المتصفح فقط، ولن تظهر للعملاء أو على الأجهزة الأخرى.',
+    localOnly: 'تُحدّث التعديلات الكتالوج المشترك ليظهر لعملائك.',
     addProduct: 'إضافة منتج',
     edit: 'تعديل',
     delete: 'حذف',
@@ -174,7 +153,19 @@ const copy: Record<Language, Record<string, string>> = {
     notesLabel: 'الوصف / مكونات العطر',
     priceLabel: 'السعر (درهم)',
     requiredFields: 'أدخل الاسم والوصف باللغات الثلاث، وسعراً أكبر من صفر.',
-    storageError: 'تعذر تحميل كتالوج هذا المتصفح أو حفظه. قد لا يتم حفظ تعديلاتك.',
+    storageError: 'تعذر تحميل الكتالوج المشترك. يرجى المحاولة لاحقاً.',
+    setupError: 'لم يتم ربط قاعدة بيانات المتجر بعد.',
+    loginTitle: 'تسجيل دخول المسؤول',
+    email: 'البريد الإلكتروني',
+    password: 'كلمة المرور',
+    signIn: 'تسجيل الدخول',
+    signOut: 'تسجيل الخروج',
+    loginError: 'فشل تسجيل الدخول أو أن الحساب غير مخول لإدارة المتجر.',
+    adminOnly: 'يمكن للمسؤول المصرح له فقط تعديل المنتجات.',
+    imageUrl: 'رابط صورة المنتج (اختياري)',
+    noProducts: 'لا توجد منتجات متاحة حالياً.',
+    saveError: 'تعذر حفظ المنتج. يرجى المحاولة مرة أخرى.',
+    deleteError: 'تعذر حذف المنتج. يرجى المحاولة مرة أخرى.',
   },
 };
 
@@ -184,27 +175,50 @@ const languages: { code: Language; label: string }[] = [
   { code: 'ar', label: 'عربي' },
 ];
 
-function isCatalog(value: unknown): value is Product[] {
-  return (
-    Array.isArray(value) &&
-    value.every(
-      (item) =>
-        item !== null &&
-        typeof item === 'object' &&
-        typeof item.id === 'string' &&
-        item.name !== null &&
-        typeof item.name === 'object' &&
-        languages.every(({ code }) => typeof item.name[code] === 'string') &&
-        item.notes !== null &&
-        typeof item.notes === 'object' &&
-        languages.every(({ code }) => typeof item.notes[code] === 'string') &&
-        typeof item.price === 'number' &&
-        Number.isFinite(item.price) &&
-        item.price > 0 &&
-        typeof item.color === 'string' &&
-        /^#[0-9a-f]{6}$/i.test(item.color),
-    )
-  );
+type ProductRow = {
+  id: string;
+  name: unknown;
+  notes: unknown;
+  price_mad: number;
+  color: string;
+  image_url: string | null;
+  is_active: boolean;
+};
+
+function localizedText(value: unknown): Record<Language, string> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error('Invalid localized product text');
+  }
+  const record = value as Record<string, unknown>;
+  const result: Record<Language, string> = { en: '', fr: '', ar: '' };
+  for (const { code } of languages) {
+    if (typeof record[code] !== 'string') {
+      throw new Error('Product translation is missing');
+    }
+    result[code] = record[code];
+  }
+  return result;
+}
+
+function productFromRow(row: ProductRow): Product {
+  return {
+    id: row.id,
+    name: localizedText(row.name),
+    notes: localizedText(row.notes),
+    price: Number(row.price_mad),
+    color: row.color,
+    image_url: row.image_url,
+    is_active: row.is_active,
+  };
+}
+
+async function loadProducts(includeInactive: boolean): Promise<Product[]> {
+  if (!supabase) throw new Error('Supabase is not configured');
+  let request = supabase.from('products').select('*').order('created_at', { ascending: true });
+  if (!includeInactive) request = request.eq('is_active', true);
+  const { data, error } = await request;
+  if (error) throw error;
+  return data.map(productFromRow);
 }
 
 export default function App() {
@@ -212,12 +226,19 @@ export default function App() {
   const compact = width < 640;
   const [language, setLanguage] = useState<Language>('en');
   const [basket, setBasket] = useState<Record<string, number>>({});
-  const [catalog, setCatalog] = useState<Product[]>(initialProducts);
-  const [catalogReady, setCatalogReady] = useState(false);
-  const [storageError, setStorageError] = useState(false);
+  const [catalog, setCatalog] = useState<Product[]>([]);
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState<'setup' | 'load' | null>(null);
   const [managerOpen, setManagerOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [authError, setAuthError] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [writeError, setWriteError] = useState(false);
   const [draft, setDraft] = useState<Product | null>(null);
   const [priceInput, setPriceInput] = useState('');
+  const [imageUrlInput, setImageUrlInput] = useState('');
   const [formError, setFormError] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [lastAdded, setLastAdded] = useState<string | null>(null);
@@ -227,35 +248,73 @@ export default function App() {
   const rtl = language === 'ar';
 
   useEffect(() => {
-    if (Platform.OS !== 'web') {
-      setCatalogReady(true);
+    const client = supabase;
+    if (!client) {
+      setCatalogError('setup');
+      setCatalogLoading(false);
       return;
     }
 
-    try {
-      const saved = window.localStorage.getItem('avenzo-parfums-catalog');
-      if (saved) {
-        const parsed: unknown = JSON.parse(saved);
-        if (!isCatalog(parsed)) {
-          throw new Error('Saved catalog has an invalid format');
-        }
-        setCatalog(parsed);
+    let active = true;
+    const verifyAdmin = async (userId?: string) => {
+      if (!userId) {
+        if (active) setIsAdmin(false);
+        return;
       }
-      setCatalogReady(true);
-    } catch {
-      setStorageError(true);
-    }
+      const { data, error } = await client
+        .from('admin_users')
+        .select('user_id')
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (!active) return;
+      setIsAdmin(!error && Boolean(data));
+      setAuthError(Boolean(error));
+    };
+
+    void client.auth.getSession().then(({ data, error }) => {
+      if (error) setAuthError(true);
+      void verifyAdmin(data.session?.user.id);
+    });
+    const { data: authListener } = client.auth.onAuthStateChange((_event, session) => {
+      void Promise.resolve().then(() => verifyAdmin(session?.user.id));
+    });
+
+    return () => {
+      active = false;
+      authListener.subscription.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
-    if (Platform.OS !== 'web' || !catalogReady) return;
-    try {
-      window.localStorage.setItem('avenzo-parfums-catalog', JSON.stringify(catalog));
-      setStorageError(false);
-    } catch {
-      setStorageError(true);
-    }
-  }, [catalog, catalogReady]);
+    const client = supabase;
+    if (!client) return;
+    let active = true;
+    const refresh = async () => {
+      try {
+        const nextCatalog = await loadProducts(isAdmin);
+        if (!active) return;
+        setCatalog(nextCatalog);
+        setCatalogError(null);
+      } catch {
+        if (active) setCatalogError('load');
+      } finally {
+        if (active) setCatalogLoading(false);
+      }
+    };
+
+    void refresh();
+    const channel = client
+      .channel('avenzo-products')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => {
+        void refresh();
+      })
+      .subscribe();
+
+    return () => {
+      active = false;
+      void client.removeChannel(channel);
+    };
+  }, [isAdmin]);
 
   const basketItems = useMemo(
     () =>
@@ -294,15 +353,61 @@ export default function App() {
     });
   };
 
+  const signIn = async () => {
+    if (!supabase) return;
+    setBusy(true);
+    setAuthError(false);
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+    if (error || !data.user) {
+      setAuthError(true);
+      setBusy(false);
+      return;
+    }
+
+    const { data: membership, error: membershipError } = await supabase
+      .from('admin_users')
+      .select('user_id')
+      .eq('user_id', data.user.id)
+      .maybeSingle();
+    if (membershipError || !membership) {
+      await supabase.auth.signOut();
+      setIsAdmin(false);
+      setAuthError(true);
+      setBusy(false);
+      return;
+    }
+    setIsAdmin(true);
+    setAuthError(false);
+    setPassword('');
+    setBusy(false);
+  };
+
+  const signOut = async () => {
+    if (!supabase) return;
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      setAuthError(true);
+      return;
+    }
+    setIsAdmin(false);
+    setDraft(null);
+  };
+
   const startNewProduct = () => {
     setDraft({
-      id: `product-${Date.now()}`,
+      id: '',
       name: { en: '', fr: '', ar: '' },
       notes: { en: '', fr: '', ar: '' },
       price: 0,
       color: '#bd8d5c',
+      image_url: null,
+      is_active: true,
     });
     setPriceInput('');
+    setImageUrlInput('');
     setFormError(false);
     setPendingDelete(null);
   };
@@ -314,39 +419,79 @@ export default function App() {
       notes: { ...product.notes },
     });
     setPriceInput(String(product.price));
+    setImageUrlInput(product.image_url ?? '');
     setFormError(false);
     setPendingDelete(null);
   };
 
-  const saveProduct = () => {
+  const saveProduct = async () => {
     if (!draft) return;
+    setWriteError(false);
     const price = Number(priceInput);
     const hasTranslations = languages.every(
       ({ code }) => draft.name[code].trim() && draft.notes[code].trim(),
     );
-    if (!hasTranslations || !Number.isFinite(price) || price <= 0) {
+    const validImageUrl = !imageUrlInput.trim() || /^https?:\/\/\S+$/i.test(imageUrlInput.trim());
+    if (!hasTranslations || !Number.isFinite(price) || price <= 0 || !validImageUrl || !supabase) {
       setFormError(true);
       return;
     }
 
-    const savedProduct = { ...draft, price };
-    setCatalog((current) =>
-      current.some((product) => product.id === savedProduct.id)
-        ? current.map((product) => (product.id === savedProduct.id ? savedProduct : product))
-        : [...current, savedProduct],
-    );
-    setDraft(null);
-    setFormError(false);
+    setBusy(true);
+    const values = {
+      name: draft.name,
+      notes: draft.notes,
+      price_mad: price,
+      color: draft.color,
+      image_url: imageUrlInput.trim() || null,
+      is_active: draft.is_active,
+    };
+    const exists = catalog.some((product) => product.id === draft.id);
+    const result = exists
+      ? await supabase.from('products').update(values).eq('id', draft.id)
+      : await supabase.from('products').insert(values);
+    if (result.error) {
+      setBusy(false);
+      setWriteError(true);
+      return;
+    }
+
+    try {
+      setCatalog(await loadProducts(true));
+      setDraft(null);
+      setFormError(false);
+      setWriteError(false);
+    } catch {
+      setCatalogError('load');
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const deleteProduct = (id: string) => {
-    setCatalog((current) => current.filter((product) => product.id !== id));
+  const deleteProduct = async (id: string) => {
+    if (!supabase) return;
+    setWriteError(false);
+    setBusy(true);
+    const { error } = await supabase.from('products').delete().eq('id', id);
+    if (error) {
+      setWriteError(true);
+      setBusy(false);
+      return;
+    }
     setBasket((current) => {
       const { [id]: _removed, ...remaining } = current;
       return remaining;
     });
     setPendingDelete(null);
+    setWriteError(false);
     if (draft?.id === id) setDraft(null);
+    try {
+      setCatalog(await loadProducts(true));
+    } catch {
+      setCatalogError('load');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const orderOnWhatsApp = async () => {
@@ -378,19 +523,18 @@ export default function App() {
             style={[styles.logo, compact && styles.logoCompact]}
           />
           <View style={[styles.topBarActions, compact && styles.topBarActionsCompact]}>
-            {Platform.OS === 'web' && (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  setManagerOpen((open) => !open);
-                  setDraft(null);
-                  setFormError(false);
-                }}
-                style={styles.managerToggle}
-              >
-                <Text style={styles.managerToggleText}>{managerOpen ? text.done : text.manage}</Text>
-              </Pressable>
-            )}
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                setManagerOpen((open) => !open);
+                setDraft(null);
+                setFormError(false);
+                setAuthError(false);
+              }}
+              style={styles.managerToggle}
+            >
+              <Text style={styles.managerToggleText}>{managerOpen ? text.done : text.manage}</Text>
+            </Pressable>
             <View style={styles.languagePicker}>
               {languages.map((option) => (
                 <Pressable
@@ -447,23 +591,79 @@ export default function App() {
           </View>
         </View>
 
-        {managerOpen && Platform.OS === 'web' && (
+        {managerOpen && (
           <View style={styles.managerPanel}>
             <View style={[styles.managerHeader, rtl && styles.rowReverse]}>
               <Text style={[styles.managerTitle, rtl && styles.textRTL]}>{text.managerTitle}</Text>
-              <Pressable accessibilityRole="button" onPress={startNewProduct} style={styles.managerAddButton}>
-                <Text style={styles.managerAddButtonText}>+ {text.addProduct}</Text>
-              </Pressable>
+              {isAdmin ? (
+                <View style={styles.managerRowActions}>
+                  <Pressable accessibilityRole="button" onPress={signOut} style={styles.cancelButton}>
+                    <Text style={styles.cancelButtonText}>{text.signOut}</Text>
+                  </Pressable>
+                  <Pressable accessibilityRole="button" onPress={startNewProduct} style={styles.managerAddButton}>
+                    <Text style={styles.managerAddButtonText}>+ {text.addProduct}</Text>
+                  </Pressable>
+                </View>
+              ) : null}
             </View>
             <Text style={[styles.managerNotice, rtl && styles.textRTL]}>{text.localOnly}</Text>
-            {storageError && (
+            {catalogError === 'setup' ? (
               <Text accessibilityRole="alert" style={[styles.managerError, rtl && styles.textRTL]}>
-                {text.storageError}
+                {text.setupError}
               </Text>
-            )}
+            ) : !isAdmin ? (
+              <>
+                <Text style={[styles.fieldLabel, rtl && styles.textRTL]}>{text.email}</Text>
+                <TextInput
+                  accessibilityLabel={text.email}
+                  autoCapitalize="none"
+                  autoComplete="email"
+                  keyboardType="email-address"
+                  value={email}
+                  onChangeText={setEmail}
+                  style={styles.managerInput}
+                />
+                <Text style={[styles.fieldLabel, rtl && styles.textRTL]}>{text.password}</Text>
+                <TextInput
+                  accessibilityLabel={text.password}
+                  autoComplete="current-password"
+                  secureTextEntry
+                  value={password}
+                  onChangeText={setPassword}
+                  style={styles.managerInput}
+                />
+                {authError && (
+                  <Text accessibilityRole="alert" style={[styles.managerError, rtl && styles.textRTL]}>
+                    {text.loginError}
+                  </Text>
+                )}
+                <View style={[styles.formActions, rtl && styles.rowReverse]}>
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={busy}
+                    onPress={signIn}
+                    style={styles.saveButton}
+                  >
+                    <Text style={styles.saveButtonText}>{text.signIn}</Text>
+                  </Pressable>
+                </View>
+              </>
+            ) : (
+              <>
+                <Text style={[styles.adminOnlyNotice, rtl && styles.textRTL]}>{text.adminOnly}</Text>
+                {catalogError === 'load' && (
+                  <Text accessibilityRole="alert" style={[styles.managerError, rtl && styles.textRTL]}>
+                    {text.storageError}
+                  </Text>
+                )}
+                {writeError && (
+                  <Text accessibilityRole="alert" style={[styles.managerError, rtl && styles.textRTL]}>
+                    {text.saveError}
+                  </Text>
+                )}
 
-            {draft && (
-              <View style={styles.productForm}>
+                {draft && (
+                  <View style={styles.productForm}>
                 {languages.map(({ code, label }) => (
                   <View key={code} style={styles.translationFields}>
                     <Text style={styles.languageFieldHeading}>{label}</Text>
@@ -500,21 +700,31 @@ export default function App() {
                   onChangeText={setPriceInput}
                   style={styles.managerInput}
                 />
+                <Text style={[styles.fieldLabel, rtl && styles.textRTL]}>{text.imageUrl}</Text>
+                <TextInput
+                  accessibilityLabel={text.imageUrl}
+                  autoCapitalize="none"
+                  autoComplete="url"
+                  keyboardType="url"
+                  value={imageUrlInput}
+                  onChangeText={setImageUrlInput}
+                  style={styles.managerInput}
+                />
                 {formError && (
                   <Text accessibilityRole="alert" style={styles.managerError}>{text.requiredFields}</Text>
                 )}
                 <View style={[styles.formActions, rtl && styles.rowReverse]}>
-                  <Pressable accessibilityRole="button" onPress={saveProduct} style={styles.saveButton}>
+                  <Pressable accessibilityRole="button" disabled={busy} onPress={saveProduct} style={styles.saveButton}>
                     <Text style={styles.saveButtonText}>{text.save}</Text>
                   </Pressable>
                   <Pressable accessibilityRole="button" onPress={() => setDraft(null)} style={styles.cancelButton}>
                     <Text style={styles.cancelButtonText}>{text.cancel}</Text>
                   </Pressable>
                 </View>
-              </View>
-            )}
+                  </View>
+                )}
 
-            {catalog.map((product) => (
+                {catalog.map((product) => (
               <View key={product.id} style={[styles.managerRow, rtl && styles.rowReverse]}>
                 <View style={styles.managerProductCopy}>
                   <Text style={[styles.managerProductName, rtl && styles.textRTL]}>
@@ -527,7 +737,7 @@ export default function App() {
                 <View style={styles.managerRowActions}>
                   {pendingDelete === product.id ? (
                     <>
-                      <Pressable accessibilityRole="button" onPress={() => deleteProduct(product.id)} style={styles.deleteButton}>
+                      <Pressable accessibilityRole="button" disabled={busy} onPress={() => deleteProduct(product.id)} style={styles.deleteButton}>
                         <Text style={styles.deleteButtonText}>{text.confirm}</Text>
                       </Pressable>
                       <Pressable accessibilityRole="button" onPress={() => setPendingDelete(null)} style={styles.cancelButton}>
@@ -546,7 +756,9 @@ export default function App() {
                   )}
                 </View>
               </View>
-            ))}
+                ))}
+              </>
+            )}
           </View>
         )}
 
@@ -556,9 +768,7 @@ export default function App() {
               <Text style={[styles.sectionTitle, rtl && styles.textRTL]}>{text.collection}</Text>
               <Text style={[styles.sectionIntro, rtl && styles.textRTL]}>{text.collectionIntro}</Text>
             </View>
-            <Text style={styles.productCount}>
-              {String(catalog.length).padStart(2, '0')} / {String(catalog.length).padStart(2, '0')}
-            </Text>
+            <Text style={styles.productCount}>{String(catalog.length).padStart(2, '0')}</Text>
           </View>
 
           <View style={[styles.productGrid, compact && styles.productGridCompact, rtl && !compact && styles.productGridRTL]}>
@@ -567,14 +777,20 @@ export default function App() {
               return (
                 <View key={product.id} style={[styles.productCard, compact && styles.productCardCompact]}>
                   <View style={[styles.productArt, { backgroundColor: `${product.color}1C` }]}>
-                    <Text style={styles.productNumber}>0{index + 1}</Text>
-                    <View style={[styles.productBottleCap, { backgroundColor: product.color }]} />
-                    <View style={[styles.productBottleNeck, { backgroundColor: `${product.color}B8` }]} />
-                    <View style={[styles.productBottle, { borderColor: `${product.color}70` }]}>
-                      <View style={[styles.productBottleLiquid, { backgroundColor: `${product.color}35` }]} />
-                      <Text style={[styles.productBottleLabel, { color: product.color }]}>A</Text>
-                    </View>
-                    <View style={[styles.productBottleShadow, { backgroundColor: `${product.color}22` }]} />
+                    {product.image_url ? (
+                      <Image source={{ uri: product.image_url }} style={styles.productPhoto} resizeMode="cover" />
+                    ) : (
+                      <>
+                        <Text style={styles.productNumber}>{String(index + 1).padStart(2, '0')}</Text>
+                        <View style={[styles.productBottleCap, { backgroundColor: product.color }]} />
+                        <View style={[styles.productBottleNeck, { backgroundColor: `${product.color}B8` }]} />
+                        <View style={[styles.productBottle, { borderColor: `${product.color}70` }]}>
+                          <View style={[styles.productBottleLiquid, { backgroundColor: `${product.color}35` }]} />
+                          <Text style={[styles.productBottleLabel, { color: product.color }]}>A</Text>
+                        </View>
+                        <View style={[styles.productBottleShadow, { backgroundColor: `${product.color}22` }]} />
+                      </>
+                    )}
                   </View>
                   <View style={styles.productInfo}>
                     <Text style={[styles.productName, rtl && styles.textRTL]}>{product.name[language]}</Text>
@@ -599,7 +815,15 @@ export default function App() {
             })}
           </View>
 
-          <Text style={[styles.demoNotice, rtl && styles.textRTL]}>{text.demo}</Text>
+          {catalogLoading ? (
+            <Text style={styles.demoNotice}>Loading…</Text>
+          ) : catalogError ? (
+            <Text accessibilityRole="alert" style={styles.managerError}>
+              {catalogError === 'setup' ? text.setupError : text.storageError}
+            </Text>
+          ) : catalog.length === 0 ? (
+            <Text style={[styles.demoNotice, rtl && styles.textRTL]}>{text.noProducts}</Text>
+          ) : null}
         </View>
 
         {itemCount > 0 && (
@@ -870,6 +1094,12 @@ const styles = StyleSheet.create({
     marginTop: 10,
     marginBottom: 8,
   },
+  adminOnlyNotice: {
+    color: '#68716b',
+    fontSize: 11,
+    lineHeight: 16,
+    marginBottom: 12,
+  },
   managerError: {
     color: '#9b3b32',
     fontSize: 12,
@@ -1127,6 +1357,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+  },
+  productPhoto: {
+    width: '100%',
+    height: '100%',
   },
   productNumber: {
     position: 'absolute',
