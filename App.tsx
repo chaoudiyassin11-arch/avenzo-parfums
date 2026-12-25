@@ -28,7 +28,10 @@ type Product = {
 };
 
 const whatsappNumber = '212630268342';
-const storeUrl = 'https://avenzoparfums.com/';
+const storeUrl =
+  Platform.OS === 'web' && typeof window !== 'undefined'
+    ? `${window.location.origin}/`
+    : 'https://avenzo-parfums.vercel.app/';
 
 const copy: Record<Language, Record<string, string>> = {
   en: {
