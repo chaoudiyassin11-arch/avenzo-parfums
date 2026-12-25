@@ -185,6 +185,19 @@ type ProductRow = {
   is_active: boolean;
 };
 
+function readableError(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (error && typeof error === 'object') {
+    const value = error as Record<string, unknown>;
+    const parts = ['message', 'code', 'details', 'hint']
+      .map((key) => value[key])
+      .filter((part): part is string | number => typeof part === 'string' || typeof part === 'number')
+      .map(String);
+    if (parts.length > 0) return parts.join(' — ');
+  }
+  return String(error);
+}
+
 function localizedText(value: unknown): Record<Language, string> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new Error('Invalid localized product text');
@@ -297,7 +310,7 @@ export default function App() {
         setCatalogError(null);
       } catch (error) {
         if (active) {
-          setCatalogError(error instanceof Error ? error.message : String(error));
+          setCatalogError(readableError(error));
         }
       } finally {
         if (active) setCatalogLoading(false);
@@ -464,7 +477,7 @@ export default function App() {
       setFormError(false);
       setWriteError(false);
     } catch (error) {
-      setCatalogError(error instanceof Error ? error.message : String(error));
+      setCatalogError(readableError(error));
     } finally {
       setBusy(false);
     }
@@ -490,7 +503,7 @@ export default function App() {
     try {
       setCatalog(await loadProducts(true));
     } catch (error) {
-      setCatalogError(error instanceof Error ? error.message : String(error));
+      setCatalogError(readableError(error));
     } finally {
       setBusy(false);
     }
