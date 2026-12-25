@@ -4,6 +4,7 @@ import {
   Alert,
   Image,
   Linking,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -261,6 +262,12 @@ async function loadProducts(includeInactive: boolean): Promise<Product[]> {
 export default function App() {
   const { width } = useWindowDimensions();
   const compact = width < 640;
+  const [adminEntryEnabled] = useState(
+    () =>
+      Platform.OS !== 'web' ||
+      (typeof window !== 'undefined' &&
+        new URLSearchParams(window.location.search).get('admin') === '1'),
+  );
   const [language, setLanguage] = useState<Language>('en');
   const [basket, setBasket] = useState<Record<string, number>>({});
   const [catalog, setCatalog] = useState<Product[]>([]);
@@ -612,18 +619,20 @@ export default function App() {
             style={[styles.logo, compact && styles.logoCompact]}
           />
           <View style={[styles.topBarActions, compact && styles.topBarActionsCompact]}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                setManagerOpen((open) => !open);
-                setDraft(null);
-                setFormError(false);
-                setAuthError(false);
-              }}
-              style={styles.managerToggle}
-            >
-              <Text style={styles.managerToggleText}>{managerOpen ? text.done : text.manage}</Text>
-            </Pressable>
+            {adminEntryEnabled && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  setManagerOpen((open) => !open);
+                  setDraft(null);
+                  setFormError(false);
+                  setAuthError(false);
+                }}
+                style={styles.managerToggle}
+              >
+                <Text style={styles.managerToggleText}>{managerOpen ? text.done : text.manage}</Text>
+              </Pressable>
+            )}
             <View style={styles.languagePicker}>
               {languages.map((option) => (
                 <Pressable

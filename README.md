@@ -33,4 +33,9 @@ Press `w` for the website or scan the QR code with Expo Go on Android. Orders ar
 
 ## Catalog manager
 
-Choose **Manage catalog** and sign in with the authorized admin account. Add, edit, or delete products with English, French, and Arabic names and descriptions, MAD prices, and an optional public photo URL.
+The public storefront does not display a backoffice link. Open
+`https://chaoudiyassin11-arch.github.io/avenzo-parfums/?admin=1` to reveal **Manage catalog**,
+then sign in with the authorized admin account. Add, edit, or delete products with English,
+French, and Arabic names and descriptions, MAD prices, and an optional public photo URL.
+The private URL is only an entry point, not a security control: Supabase authentication and
+the database admin allowlist protect product changes.
