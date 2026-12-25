@@ -69,6 +69,12 @@ const copy: Record<Language, Record<string, string>> = {
     signIn: 'Sign in',
     signOut: 'Sign out',
     loginError: 'Sign-in failed or this account is not authorized to manage the store.',
+    forgotPassword: 'Forgot password?',
+    resetSent: 'Password reset email sent. Open its link on this device to set a new password.',
+    resetTitle: 'Set a new password',
+    newPassword: 'New password',
+    updatePassword: 'Update password',
+    resetError: 'Could not complete the password reset. The link may have expired; request a new one.',
     adminOnly: 'Only an authorized store administrator can change products.',
     imageUrl: 'Product photo URL (optional)',
     noProducts: 'No products are available right now.',
@@ -115,6 +121,12 @@ const copy: Record<Language, Record<string, string>> = {
     signIn: 'Se connecter',
     signOut: 'Se déconnecter',
     loginError: 'Échec de connexion ou compte non autorisé à gérer la boutique.',
+    forgotPassword: 'Mot de passe oublié ?',
+    resetSent: 'E-mail de réinitialisation envoyé. Ouvrez son lien sur cet appareil pour choisir un nouveau mot de passe.',
+    resetTitle: 'Nouveau mot de passe',
+    newPassword: 'Nouveau mot de passe',
+    updatePassword: 'Modifier le mot de passe',
+    resetError: 'Impossible de réinitialiser le mot de passe. Le lien a peut-être expiré ; demandez-en un nouveau.',
     adminOnly: 'Seul un administrateur autorisé peut modifier les produits.',
     imageUrl: 'Lien vers la photo du produit (facultatif)',
     noProducts: 'Aucun produit disponible pour le moment.',
@@ -161,6 +173,12 @@ const copy: Record<Language, Record<string, string>> = {
     signIn: 'تسجيل الدخول',
     signOut: 'تسجيل الخروج',
     loginError: 'فشل تسجيل الدخول أو أن الحساب غير مخول لإدارة المتجر.',
+    forgotPassword: 'هل نسيت كلمة المرور؟',
+    resetSent: 'تم إرسال رسالة إعادة التعيين. افتح رابطها على هذا الجهاز لاختيار كلمة مرور جديدة.',
+    resetTitle: 'تعيين كلمة مرور جديدة',
+    newPassword: 'كلمة المرور الجديدة',
+    updatePassword: 'تحديث كلمة المرور',
+    resetError: 'تعذرت إعادة تعيين كلمة المرور. ربما انتهت صلاحية الرابط؛ اطلب رابطاً جديداً.',
     adminOnly: 'يمكن للمسؤول المصرح له فقط تعديل المنتجات.',
     imageUrl: 'رابط صورة المنتج (اختياري)',
     noProducts: 'لا توجد منتجات متاحة حالياً.',
@@ -247,6 +265,9 @@ export default function App() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState(false);
+  const [resetMode, setResetMode] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [writeError, setWriteError] = useState(false);
   const [draft, setDraft] = useState<Product | null>(null);
@@ -289,6 +310,10 @@ export default function App() {
       void verifyAdmin(data.session?.user.id);
     });
     const { data: authListener } = client.auth.onAuthStateChange((_event, session) => {
+      if (_event === 'PASSWORD_RECOVERY') {
+        setResetMode(true);
+        setAuthError(false);
+      }
       void Promise.resolve().then(() => verifyAdmin(session?.user.id));
     });
 
@@ -397,6 +422,41 @@ export default function App() {
     setIsAdmin(true);
     setAuthError(false);
     setPassword('');
+    setBusy(false);
+  };
+
+  const sendPasswordReset = async () => {
+    if (!supabase || !email.trim()) {
+      setAuthError(true);
+      return;
+    }
+    setBusy(true);
+    setAuthError(false);
+    setResetSent(false);
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: 'https://chaoudiyassin11-arch.github.io/avenzo-parfums/',
+    });
+    setAuthError(Boolean(error));
+    setResetSent(!error);
+    setBusy(false);
+  };
+
+  const updatePassword = async () => {
+    if (!supabase || newPassword.length < 8) {
+      setAuthError(true);
+      return;
+    }
+    setBusy(true);
+    setAuthError(false);
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) {
+      setAuthError(true);
+      setBusy(false);
+      return;
+    }
+    setNewPassword('');
+    setResetMode(false);
+    setAuthError(false);
     setBusy(false);
   };
 
@@ -626,6 +686,33 @@ export default function App() {
               <Text accessibilityRole="alert" style={[styles.managerError, rtl && styles.textRTL]}>
                 {text.setupError}
               </Text>
+            ) : resetMode ? (
+              <>
+                <Text style={[styles.fieldLabel, rtl && styles.textRTL]}>{text.resetTitle}</Text>
+                <TextInput
+                  accessibilityLabel={text.newPassword}
+                  autoComplete="new-password"
+                  secureTextEntry
+                  value={newPassword}
+                  onChangeText={setNewPassword}
+                  style={styles.managerInput}
+                />
+                {authError && (
+                  <Text accessibilityRole="alert" style={[styles.managerError, rtl && styles.textRTL]}>
+                    {text.resetError}
+                  </Text>
+                )}
+                <View style={[styles.formActions, rtl && styles.rowReverse]}>
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={busy}
+                    onPress={updatePassword}
+                    style={styles.saveButton}
+                  >
+                    <Text style={styles.saveButtonText}>{text.updatePassword}</Text>
+                  </Pressable>
+                </View>
+              </>
             ) : !isAdmin ? (
               <>
                 <Text style={[styles.fieldLabel, rtl && styles.textRTL]}>{text.email}</Text>
@@ -652,6 +739,9 @@ export default function App() {
                     {text.loginError}
                   </Text>
                 )}
+                {resetSent && (
+                  <Text style={[styles.managerNotice, rtl && styles.textRTL]}>{text.resetSent}</Text>
+                )}
                 <View style={[styles.formActions, rtl && styles.rowReverse]}>
                   <Pressable
                     accessibilityRole="button"
@@ -660,6 +750,14 @@ export default function App() {
                     style={styles.saveButton}
                   >
                     <Text style={styles.saveButtonText}>{text.signIn}</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={busy}
+                    onPress={sendPasswordReset}
+                    style={styles.cancelButton}
+                  >
+                    <Text style={styles.cancelButtonText}>{text.forgotPassword}</Text>
                   </Pressable>
                 </View>
               </>

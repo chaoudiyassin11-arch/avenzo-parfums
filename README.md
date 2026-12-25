@@ -15,9 +15,10 @@ The storefront runs on Expo for Android and the web. Both clients use the same S
    ```
 
 5. In **Project Settings → API**, copy the Project URL and the `anon`/publishable client key. Never use or share the `service_role` key.
-6. For local development, copy `.env.example` to `.env.local` and fill in the URL and client key.
-7. For the public website, add repository Actions secrets named `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` in [repository Actions secrets](https://github.com/chaoudiyassin11-arch/avenzo-parfums/settings/secrets/actions). Use the Project URL and the anon/publishable key—not a service-role or secret key.
-8. Re-run the latest **Deploy website to GitHub Pages** workflow from the repository’s Actions tab.
+6. In **Authentication → URL Configuration**, set the Site URL to `https://chaoudiyassin11-arch.github.io/avenzo-parfums/` and add that same address to the Redirect URLs list.
+7. For local development, copy `.env.example` to `.env.local` and fill in the URL and client key.
+8. For the public website, add repository Actions secrets named `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` in [repository Actions secrets](https://github.com/chaoudiyassin11-arch/avenzo-parfums/settings/secrets/actions). Use the Project URL and the anon/publishable key—not a service-role or secret key.
+9. Re-run the latest **Deploy website to GitHub Pages** workflow from the repository’s Actions tab.
 
 The database uses row-level security: visitors can read active products, but only authorized admin accounts can add, edit, or delete products. Catalog changes are shared with the website and Android app; connected storefronts refresh when the catalog changes. Never enable public sign-ups for admin access; create and authorize admin accounts yourself.
 
