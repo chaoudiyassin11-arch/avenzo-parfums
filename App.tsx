@@ -71,6 +71,8 @@ const copy: Record<Language, Record<string, string>> = {
     loginError: 'Sign-in failed or this account is not authorized to manage the store.',
     forgotPassword: 'Forgot password?',
     resetSent: 'Password reset email sent. Open its link on this device to set a new password.',
+    resetRequestError: 'Could not send the reset email:',
+    enterEmail: 'Enter the admin email address first.',
     resetTitle: 'Set a new password',
     newPassword: 'New password',
     updatePassword: 'Update password',
@@ -123,6 +125,8 @@ const copy: Record<Language, Record<string, string>> = {
     loginError: 'Échec de connexion ou compte non autorisé à gérer la boutique.',
     forgotPassword: 'Mot de passe oublié ?',
     resetSent: 'E-mail de réinitialisation envoyé. Ouvrez son lien sur cet appareil pour choisir un nouveau mot de passe.',
+    resetRequestError: 'Impossible d’envoyer l’e-mail de réinitialisation :',
+    enterEmail: 'Saisissez d’abord l’adresse e-mail administrateur.',
     resetTitle: 'Nouveau mot de passe',
     newPassword: 'Nouveau mot de passe',
     updatePassword: 'Modifier le mot de passe',
@@ -175,6 +179,8 @@ const copy: Record<Language, Record<string, string>> = {
     loginError: 'فشل تسجيل الدخول أو أن الحساب غير مخول لإدارة المتجر.',
     forgotPassword: 'هل نسيت كلمة المرور؟',
     resetSent: 'تم إرسال رسالة إعادة التعيين. افتح رابطها على هذا الجهاز لاختيار كلمة مرور جديدة.',
+    resetRequestError: 'تعذر إرسال رسالة إعادة التعيين:',
+    enterEmail: 'أدخل البريد الإلكتروني للمسؤول أولاً.',
     resetTitle: 'تعيين كلمة مرور جديدة',
     newPassword: 'كلمة المرور الجديدة',
     updatePassword: 'تحديث كلمة المرور',
@@ -265,6 +271,8 @@ export default function App() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState(false);
+  const [resetRequestError, setResetRequestError] = useState('');
+  const [emailRequired, setEmailRequired] = useState(false);
   const [resetMode, setResetMode] = useState(false);
   const [resetSent, setResetSent] = useState(false);
   const [newPassword, setNewPassword] = useState('');
@@ -426,17 +434,23 @@ export default function App() {
   };
 
   const sendPasswordReset = async () => {
-    if (!supabase || !email.trim()) {
-      setAuthError(true);
+    setAuthError(false);
+    setResetRequestError('');
+    setEmailRequired(false);
+    setResetSent(false);
+    if (!email.trim()) {
+      setEmailRequired(true);
+      return;
+    }
+    if (!supabase) {
+      setResetRequestError(text.setupError);
       return;
     }
     setBusy(true);
-    setAuthError(false);
-    setResetSent(false);
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
       redirectTo: 'https://chaoudiyassin11-arch.github.io/avenzo-parfums/',
     });
-    setAuthError(Boolean(error));
+    setResetRequestError(error ? error.message : '');
     setResetSent(!error);
     setBusy(false);
   };
@@ -739,6 +753,16 @@ export default function App() {
                     {text.loginError}
                   </Text>
                 )}
+                {emailRequired && (
+                  <Text accessibilityRole="alert" style={[styles.managerError, rtl && styles.textRTL]}>
+                    {text.enterEmail}
+                  </Text>
+                )}
+                {resetRequestError ? (
+                  <Text accessibilityRole="alert" style={[styles.managerError, rtl && styles.textRTL]}>
+                    {text.resetRequestError} {resetRequestError}
+                  </Text>
+                ) : null}
                 {resetSent && (
                   <Text style={[styles.managerNotice, rtl && styles.textRTL]}>{text.resetSent}</Text>
                 )}
