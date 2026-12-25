@@ -28,6 +28,7 @@ type Product = {
 };
 
 const whatsappNumber = '212630268342';
+const storeUrl = 'https://avenzoparfums.com/';
 
 const copy: Record<Language, Record<string, string>> = {
   en: {
@@ -455,7 +456,7 @@ export default function App() {
     }
     setBusy(true);
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: 'https://chaoudiyassin11-arch.github.io/avenzo-parfums/',
+      redirectTo: storeUrl,
     });
     setResetRequestError(error ? error.message : '');
     setResetSent(!error);
