@@ -228,7 +228,7 @@ export default function App() {
   const [basket, setBasket] = useState<Record<string, number>>({});
   const [catalog, setCatalog] = useState<Product[]>([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
-  const [catalogError, setCatalogError] = useState<'setup' | 'load' | null>(null);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
   const [managerOpen, setManagerOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [email, setEmail] = useState('');
@@ -295,8 +295,10 @@ export default function App() {
         if (!active) return;
         setCatalog(nextCatalog);
         setCatalogError(null);
-      } catch {
-        if (active) setCatalogError('load');
+      } catch (error) {
+        if (active) {
+          setCatalogError(error instanceof Error ? error.message : String(error));
+        }
       } finally {
         if (active) setCatalogLoading(false);
       }
@@ -461,8 +463,8 @@ export default function App() {
       setDraft(null);
       setFormError(false);
       setWriteError(false);
-    } catch {
-      setCatalogError('load');
+    } catch (error) {
+      setCatalogError(error instanceof Error ? error.message : String(error));
     } finally {
       setBusy(false);
     }
@@ -487,8 +489,8 @@ export default function App() {
     if (draft?.id === id) setDraft(null);
     try {
       setCatalog(await loadProducts(true));
-    } catch {
-      setCatalogError('load');
+    } catch (error) {
+      setCatalogError(error instanceof Error ? error.message : String(error));
     } finally {
       setBusy(false);
     }
@@ -651,9 +653,9 @@ export default function App() {
             ) : (
               <>
                 <Text style={[styles.adminOnlyNotice, rtl && styles.textRTL]}>{text.adminOnly}</Text>
-                {catalogError === 'load' && (
+                {catalogError && catalogError !== 'setup' && (
                   <Text accessibilityRole="alert" style={[styles.managerError, rtl && styles.textRTL]}>
-                    {text.storageError}
+                    {text.storageError} ({catalogError})
                   </Text>
                 )}
                 {writeError && (
@@ -819,7 +821,7 @@ export default function App() {
             <Text style={styles.demoNotice}>Loading…</Text>
           ) : catalogError ? (
             <Text accessibilityRole="alert" style={styles.managerError}>
-              {catalogError === 'setup' ? text.setupError : text.storageError}
+              {catalogError === 'setup' ? text.setupError : `${text.storageError} (${catalogError})`}
             </Text>
           ) : catalog.length === 0 ? (
             <Text style={[styles.demoNotice, rtl && styles.textRTL]}>{text.noProducts}</Text>
