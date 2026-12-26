@@ -663,35 +663,12 @@ export default function App() {
           </View>
         </View>
 
-        <View style={[styles.hero, compact && styles.heroCompact, rtl && !compact && styles.heroRTL]}>
-          <View style={styles.heroCopy}>
-            <Text style={[styles.eyebrow, rtl && styles.textRTL]}>{text.eyebrow}</Text>
-            <Text style={[styles.headline, compact && styles.headlineCompact, rtl && styles.textRTL]}>
-              {text.headline.replace('\\n', '\n')}
-            </Text>
-            <Text style={[styles.intro, rtl && styles.textRTL]}>{text.intro}</Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => scrollRef.current?.scrollTo({ y: collectionOffset, animated: true })}
-              style={[styles.heroButton, rtl && styles.rowReverse]}
-            >
-              <Text style={styles.heroButtonText}>{text.shop}</Text>
-              <Text style={styles.heroArrow}>{rtl ? '←' : '→'}</Text>
-            </Pressable>
-          </View>
-          <View style={[styles.heroArt, compact && styles.heroArtCompact]} accessibilityLabel="Decorative perfume bottle illustration">
-            <View style={styles.artHalo} />
-            <View style={styles.heroBottleCap} />
-            <View style={styles.heroBottleNeck} />
-            <View style={styles.heroBottle}>
-              <View style={styles.heroBottleShine} />
-              <Text style={styles.heroBottleLabel}>AVENZO</Text>
-              <Text style={styles.heroBottleSmall}>PARFUMS</Text>
-            </View>
-            <View style={styles.heroShadow} />
-            <Text style={styles.artCaption}>EAU DE PARFUM · MAROC</Text>
-          </View>
-        </View>
+        <Image
+          accessibilityLabel="Avenzo Parfums campaign: three perfumes, one you"
+          resizeMode="cover"
+          source={require('./assets/avenzo-gentleman-banner.png')}
+          style={[styles.heroBanner, compact && styles.heroBannerCompact]}
+        />
 
         {managerOpen && (
           <View style={styles.managerPanel}>
@@ -1096,6 +1073,16 @@ const styles = StyleSheet.create({
   logoCompact: {
     width: 112,
     height: 46,
+  },
+  heroBanner: {
+    width: '100%',
+    aspectRatio: 1702 / 800,
+    marginTop: 25,
+    borderRadius: 9,
+    backgroundColor: '#ecece4',
+  },
+  heroBannerCompact: {
+    borderRadius: 6,
   },
   languagePicker: {
     flexDirection: 'row',
