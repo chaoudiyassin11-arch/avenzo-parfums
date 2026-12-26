@@ -1024,7 +1024,7 @@ export default function App() {
 const styles = StyleSheet.create({
   app: {
     flex: 1,
-    backgroundColor: '#090806',
+    backgroundColor: '#202020',
   },
   page: {
     width: '100%',
@@ -1079,7 +1079,7 @@ const styles = StyleSheet.create({
     aspectRatio: 1702 / 800,
     marginTop: 25,
     borderRadius: 9,
-    backgroundColor: '#090806',
+    backgroundColor: '#202020',
   },
   heroBannerCompact: {
     borderRadius: 6,
@@ -1087,7 +1087,7 @@ const styles = StyleSheet.create({
   languagePicker: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#17130b',
+    backgroundColor: '#303030',
     padding: 3,
     borderRadius: 22,
   },
@@ -1115,7 +1115,7 @@ const styles = StyleSheet.create({
     marginTop: 25,
     paddingHorizontal: 46,
     paddingVertical: 42,
-    backgroundColor: '#11100d',
+    backgroundColor: '#2a2a2a',
     borderRadius: 9,
     overflow: 'hidden',
     flexDirection: 'row',
@@ -1194,7 +1194,7 @@ const styles = StyleSheet.create({
     marginTop: 18,
   },
   managerPanel: {
-    backgroundColor: '#14110b',
+    backgroundColor: '#2b2b2b',
     borderRadius: 5,
     marginTop: 20,
     paddingHorizontal: 20,
@@ -1268,7 +1268,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 8,
     borderRadius: 3,
-    backgroundColor: '#2a2314',
+    backgroundColor: '#3a3a3a',
   },
   editButtonText: {
     color: '#e2c35a',
@@ -1301,7 +1301,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   productForm: {
-    backgroundColor: '#1b170e',
+    backgroundColor: '#303030',
     marginVertical: 10,
     padding: 14,
     borderRadius: 4,
@@ -1328,7 +1328,7 @@ const styles = StyleSheet.create({
     minHeight: 40,
     borderWidth: 1,
     borderColor: '#796325',
-    backgroundColor: '#090806',
+    backgroundColor: '#242424',
     borderRadius: 3,
     paddingHorizontal: 10,
     paddingVertical: 8,
@@ -1480,7 +1480,7 @@ const styles = StyleSheet.create({
     width: '48%',
     maxWidth: 550,
     minWidth: 270,
-    backgroundColor: '#14110b',
+    backgroundColor: '#2b2b2b',
     borderRadius: 5,
     overflow: 'hidden',
     marginBottom: 5,
@@ -1521,7 +1521,7 @@ const styles = StyleSheet.create({
   productBottle: {
     width: 91,
     height: 108,
-    backgroundColor: '#17130b',
+    backgroundColor: '#303030',
     borderWidth: 1.5,
     borderRadius: 12,
     alignItems: 'center',
@@ -1609,7 +1609,7 @@ const styles = StyleSheet.create({
     marginTop: 17,
   },
   basketDetails: {
-    backgroundColor: '#14110b',
+    backgroundColor: '#2b2b2b',
     borderRadius: 5,
     marginTop: 28,
     paddingHorizontal: 20,
@@ -1713,7 +1713,7 @@ const styles = StyleSheet.create({
     minHeight: 78,
     paddingHorizontal: 30,
     paddingVertical: 12,
-    backgroundColor: '#14110b',
+    backgroundColor: '#2b2b2b',
     borderTopWidth: 1,
     borderColor: '#796325',
     flexDirection: 'row',
