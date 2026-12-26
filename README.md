@@ -22,6 +22,45 @@ The storefront runs on Expo for Android and the web. Both clients use the same S
 
 The database uses row-level security: visitors can read active products, but only authorized admin accounts can add, edit, or delete products. Catalog changes are shared with the website and Android app; connected storefronts refresh when the catalog changes. Never enable public sign-ups for admin access; create and authorize admin accounts yourself.
 
+## Optional assistant catalog automation
+
+The **Manage product catalog** GitHub Actions workflow provides a limited integration for
+catalog-only reads, additions, updates, and deletions. It does not use a Supabase
+service-role key and cannot change users, settings, or other tables. Only people with
+write access to this GitHub repository can dispatch the workflow.
+
+1. Run `supabase/migrations/20261226010000_catalog_automation.sql` in the Supabase SQL Editor.
+2. Generate a private token in the SQL Editor:
+
+   ```sql
+   select encode(extensions.gen_random_bytes(32), 'hex') as token;
+   ```
+
+3. Copy the result directly into a new GitHub Actions repository secret named
+   `SUPABASE_CATALOG_AUTOMATION_TOKEN`. Do not send the token in chat or commit it to the
+   repository.
+4. In the Supabase SQL Editor, store only the token's hash. Replace the placeholder with
+   the same token, run the statement, then clear the token from your clipboard:
+
+   ```sql
+   insert into private.catalog_automation_keys (key_name, token_hash, active)
+   values (
+     'default',
+     encode(extensions.digest(convert_to('PASTE-TOKEN-HERE', 'UTF8'), 'sha256'), 'hex'),
+     true
+   )
+   on conflict (key_name) do update
+     set token_hash = excluded.token_hash,
+         active = true,
+         updated_at = now();
+   ```
+
+After setup, a catalog request can be executed through the workflow. Use `list` to retrieve
+product IDs, `upsert` with product JSON to add or edit, and `delete` with a product UUID to
+remove. Product JSON requires `name` and `notes` translations for `en`, `fr`, and `ar`, plus
+a positive `price_mad`; optional fields are `id`, `color`, `image_url` (public HTTP/HTTPS
+URL), and `is_active`. Keep product additions and edits explicit; confirm before deletions.
+
 ## Run locally
 
 ```sh
