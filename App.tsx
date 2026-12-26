@@ -928,7 +928,7 @@ export default function App() {
                 <View key={product.id} style={[styles.productCard, compact && styles.productCardCompact]}>
                   <View style={[styles.productArt, { backgroundColor: `${product.color}1C` }]}>
                     {product.image_url ? (
-                      <Image source={{ uri: product.image_url }} style={styles.productPhoto} resizeMode="cover" />
+                      <Image source={{ uri: product.image_url }} style={styles.productPhoto} resizeMode="contain" />
                     ) : (
                       <>
                         <Text style={styles.productNumber}>{String(index + 1).padStart(2, '0')}</Text>
@@ -1509,8 +1509,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   productPhoto: {
-    width: '100%',
-    height: '100%',
+    width: '72%',
+    height: '78%',
   },
   productNumber: {
     position: 'absolute',
