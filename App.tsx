@@ -665,7 +665,7 @@ export default function App() {
 
         <Image
           accessibilityLabel="Avenzo Parfums campaign: three perfumes, one you"
-          resizeMode="cover"
+          resizeMode="contain"
           source={require('./assets/avenzo-gentleman-banner.png')}
           style={[styles.heroBanner, compact && styles.heroBannerCompact]}
         />
@@ -1079,7 +1079,7 @@ const styles = StyleSheet.create({
     aspectRatio: 1702 / 800,
     marginTop: 25,
     borderRadius: 9,
-    backgroundColor: '#ecece4',
+    backgroundColor: '#090806',
   },
   heroBannerCompact: {
     borderRadius: 6,
